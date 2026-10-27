@@ -1,0 +1,47 @@
+# Local credentials (including alternate .env filenames)
+.env*
+!.env.example
+.aws/
+*.pem
+*.key
+# Data, predictions and submissions
+*.jsonl
+*.csv
+*.parquet
+*.arrow
+*.h5
+*.hdf5
+*.npy
+*.npz
+data/
+datasets/
+output/
+outputs/
+# Models, optimizers and candidate pools
+checkpoints/
+finetuned_*/
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.onnx
+*.pkl
+*.pickle
+# Generated experiments and logs
+results*/
+results_*.json
+runs/
+logs/
+*.log
+events.out.tfevents.*
+# Notebooks and development caches
+*.ipynb
+.ipynb_checkpoints/
+__pycache__/
+*.py[cod]
+.cache/
+.pytest_cache/
+.venv/
+venv/
+.DS_Store
+Thumbs.db

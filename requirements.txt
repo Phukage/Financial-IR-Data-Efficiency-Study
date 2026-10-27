@@ -1,0 +1,15 @@
+# Dependency names inferred from imports; versions are not a validated lockfile.
+# Choose a PyTorch build appropriate for your CPU/CUDA environment.
+torch
+sentence-transformers
+transformers
+numpy
+pandas
+rank-bm25
+tqdm
+tensorboard
+openai
+httpx
+pydantic
+tiktoken
+python-dotenv
