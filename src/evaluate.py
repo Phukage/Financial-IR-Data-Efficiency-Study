@@ -26,7 +26,9 @@ def ndcg_at_k(ranked_pids: list[str], qrel: dict[str, int], k: int = 10) -> floa
 def compute_metrics(results: dict[str, dict[str, float]], qrels: dict[str, dict[str, int]], k_values: list[int] | None = None, recall_k: int = 100) -> dict[str, float]:
     """Return standard BEIR ranking metrics."""
     ks = k_values or [10]
-    ndcg, map_, mrr, recall = EvaluateRetrieval().evaluate(qrels, results, sorted(set([recall_k, *ks])))
+    evaluator = EvaluateRetrieval()
+    ndcg, map_, recall, _precision = evaluator.evaluate(qrels, results, sorted(set([recall_k, *ks])))
+    mrr = evaluator.evaluate_custom(qrels, results, ks, metric="mrr")
     metrics = {f"nDCG@{k}": float(ndcg[f"NDCG@{k}"]) for k in ks}
     metrics.update({f"MAP@{k}": float(map_[f"MAP@{k}"]) for k in ks})
     metrics.update({f"MRR@{k}": float(mrr[f"MRR@{k}"]) for k in ks})
