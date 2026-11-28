@@ -70,13 +70,15 @@ def sliding_window_rerank(query: str, candidates: list[tuple[str, float]], passa
     window_size = max(1, min(window_size, len(ranked)))
     step_size = max(1, step_size)
     start = len(ranked) - window_size
-    while start >= 0:
+    while True:
         window = ranked[start:start + window_size]
         texts = [passages_by_id.get(pid, "") for pid, _ in window]
         prompt = build_fewshot_prompt(query, texts, fewshot_examples or []) if fewshot_examples is not None else build_zeroshot_prompt(query, texts)
         response = generate_ranking(prompt, model, tokenizer, max_new_tokens)
         order = parse_ranking_response(response, len(window))
         ranked[start:start + window_size] = [window[index - 1] for index in order]
-        start -= step_size
+        if start == 0:
+            break
+        start = max(0, start - step_size)
     n = len(ranked)
     return [(pid, float(n - index)) for index, (pid, _) in enumerate(ranked)]

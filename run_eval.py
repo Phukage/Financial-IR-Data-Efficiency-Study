@@ -15,7 +15,8 @@ from src.utils import configure_logging, set_seed
 
 def _raw_rows(raw_dir: Path) -> tuple[list[dict[str, Any]], dict[tuple[str, str], dict[str, float]]]:
     """Load raw result JSON files into metric rows and per-query scores."""
-    rows, per_query = [], {}
+    rows: list[dict[str, Any]] = []
+    score_samples: dict[tuple[str, str], dict[str, list[float]]] = {}
     for path in sorted(raw_dir.glob("*.json")):
         record = json.loads(path.read_text(encoding="utf-8"))
         metrics = record.get("metrics", {})
@@ -24,7 +25,11 @@ def _raw_rows(raw_dir: Path) -> tuple[list[dict[str, Any]], dict[tuple[str, str]
         if "nDCG@10" in metrics:
             row["nDCG_std"] = 0.0
         rows.append(row)
-        per_query[(record["system"], str(record.get("data_size", "all")))] = record.get("per_query_ndcg", {})
+        key = (record["system"], str(record.get("data_size", "all")))
+        for qid, score in record.get("per_query_ndcg", {}).items():
+            score_samples.setdefault(key, {}).setdefault(qid, []).append(float(score))
+    per_query = {key: {qid: sum(values) / len(values) for qid, values in query_scores.items()}
+                 for key, query_scores in score_samples.items()}
     return rows, per_query
 
 

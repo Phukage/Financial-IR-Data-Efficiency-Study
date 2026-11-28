@@ -37,11 +37,12 @@ def _output_path(job: dict[str, Any], results_dir: str) -> Path:
     return Path(results_dir) / "raw" / f"{suffix.lstrip('_')}.json"
 
 
-def run_job(job: dict[str, Any], config_path: str) -> bool:
+def run_job(job: dict[str, Any], config_path: str, overrides: list[str] | None = None) -> bool:
     """Run one fine-tuning subprocess and report whether it succeeded."""
     command = [sys.executable, "run_finetune.py", "--config", config_path, "--mode", job["mode"], "--size", str(job["size"]), "--seed", str(job["seed"])]
     if job["rank"] is not None:
         command.extend(["--rank", str(job["rank"])])
+    command.extend(overrides or [])
     result = subprocess.run(command, capture_output=True, text=True)
     if result.returncode:
         logging.getLogger(__name__).error("FAILED: %s\n%s", job, result.stderr)
@@ -82,7 +83,7 @@ def main() -> None:
                     rank_scores.setdefault((str(job["size"]), int(job["seed"])), []).append((json.loads(metadata.read_text()).get("best_val_ndcg", -1), int(job["rank"])))
             continue
         started = time.time()
-        success = run_job(job, args.config)
+        success = run_job(job, args.config, unknown)
         duration = time.time() - started
         with log_path.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps({"job": job, "success": success, "duration_s": duration}) + "\n")

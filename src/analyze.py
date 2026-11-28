@@ -33,19 +33,23 @@ def plot_learning_curves(aggregated_path: str, figure_path: str, reported_path: 
     fig, ax = plt.subplots(figsize=(7, 4.5))
     for system, label, color, marker, linestyle in [("full_ft", "Full-FT", "tab:blue", "o", "-"), ("lora_ft", "LoRA-FT", "tab:orange", "s", "--")]:
         subset = data[data.system == system].copy()
-        subset["numeric_size"] = pd.to_numeric(subset.data_size, errors="coerce")
+        subset["numeric_size"] = pd.to_numeric(subset.data_size.replace({"all": 5500}), errors="coerce")
         grouped = subset.groupby("numeric_size").agg(mean=("nDCG@10", "mean"), std=("nDCG_std", "mean")).dropna(subset=["mean"]).sort_index()
         if not grouped.empty:
             ax.errorbar(grouped.index, grouped["mean"], yerr=grouped["std"].fillna(0), label=label, color=color, marker=marker, linestyle=linestyle, capsize=3)
-    full = data[data.system == "full_ft"].set_index("data_size")
-    lora = data[data.system == "lora_ft"].set_index("data_size")
-    common = [size for size in full.index if size in lora.index]
+    full = data[data.system == "full_ft"].copy()
+    lora = data[data.system == "lora_ft"].copy()
+    full["numeric_size"] = pd.to_numeric(full.data_size.replace({"all": 5500}), errors="coerce")
+    lora["numeric_size"] = pd.to_numeric(lora.data_size.replace({"all": 5500}), errors="coerce")
+    full = full.set_index("numeric_size").sort_index()
+    lora = lora.set_index("numeric_size").sort_index()
+    common = sorted(set(full.index) & set(lora.index))
     crossover = []
     for left, right in zip(common, common[1:]):
-        delta_left = float(full.loc[left, "nDCG@10"]) - float(lora.loc[left, "nDCG@10"])
-        delta_right = float(full.loc[right, "nDCG@10"]) - float(lora.loc[right, "nDCG@10"])
+        delta_left = float(full.loc[left, "nDCG@10"].mean()) - float(lora.loc[left, "nDCG@10"].mean())
+        delta_right = float(full.loc[right, "nDCG@10"].mean()) - float(lora.loc[right, "nDCG@10"].mean())
         if delta_left == 0 or delta_left * delta_right < 0:
-            crossover.append(float(right))
+            crossover.append(right)
     for value in crossover:
         ax.axvline(value, color="black", linestyle=":", alpha=0.6)
         ax.annotate(f"N* = {int(value)}", (value, 0.98), xycoords=("data", "axes fraction"), rotation=90, va="top", ha="right")
@@ -97,7 +101,13 @@ def plot_cost_quality(results: pd.DataFrame, figure_path: str) -> None:
     for system, group in results.groupby("system"):
         if system not in costs:
             continue
-        rows.append((system, max(costs[system], 0.001), float(group["nDCG@10"].mean())))
+        if "data_size" in group:
+            if system in {"full_ft", "lora_ft", "pretrained", "llm_zeroshot", "llm_fewshot"}:
+                group = group[group["data_size"].astype(str) == "all"]
+            elif system == "BM25":
+                group = group[group["data_size"].astype(str) == "reported"]
+        if not group.empty:
+            rows.append((system, max(costs[system], 0.001), float(group["nDCG@10"].mean())))
     if not rows:
         LOGGER.warning("No cost-quality rows are available")
         return

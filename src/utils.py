@@ -13,7 +13,9 @@ import torch
 
 def configure_logging(log_path: str | Path = "run.log") -> None:
     """Configure consistent console and file logging."""
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s", handlers=[logging.StreamHandler(), logging.FileHandler(log_path)], force=True)
+    target = Path(log_path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s", handlers=[logging.StreamHandler(), logging.FileHandler(target)], force=True)
 
 
 def set_seed(seed: int) -> None:
