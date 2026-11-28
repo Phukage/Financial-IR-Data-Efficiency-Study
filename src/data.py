@@ -13,12 +13,21 @@ from src.utils import load_pickle, save_pickle
 LOGGER = logging.getLogger(__name__)
 
 
+def _normalize_qrels(qrels: dict[str, dict[str, Any]]) -> dict[str, dict[str, int]]:
+    """Convert relevance labels from dataset loaders to integers."""
+    try:
+        return {qid: {pid: int(score) for pid, score in judgments.items()}
+                for qid, judgments in qrels.items()}
+    except (TypeError, ValueError) as error:
+        raise ValueError("FiQA qrels contain a relevance label that is not an integer.") from error
+
+
 def download_fiqa(data_dir: str) -> tuple[dict[str, dict[str, str]], dict[str, str], dict[str, dict[str, int]]]:
     """Download FiQA if needed and return its training corpus, queries, and qrels."""
     url = "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/fiqa.zip"
     data_path = util.download_and_unzip(url, data_dir)
     corpus, queries, qrels = GenericDataLoader(data_folder=data_path).load(split="train")
-    return corpus, queries, qrels
+    return corpus, queries, _normalize_qrels(qrels)
 
 
 def load_test_set(data_dir: str) -> tuple[dict[str, dict[str, str]], dict[str, str], dict[str, dict[str, int]]]:
@@ -29,11 +38,12 @@ def load_test_set(data_dir: str) -> tuple[dict[str, dict[str, str]], dict[str, s
     if not path.exists():
         raise FileNotFoundError(f"FiQA data not found at {path.resolve()}.\nRun: python run_bm25.py --config config.yaml")
     corpus, queries, qrels = GenericDataLoader(data_folder=str(path)).load(split="test")
-    return corpus, queries, qrels
+    return corpus, queries, _normalize_qrels(qrels)
 
 
 def split_train_val(qrels_train: dict[str, dict[str, int]], val_fraction: float = 0.10, seed: int = 42) -> tuple[dict[str, dict[str, int]], dict[str, dict[str, int]]]:
     """Split query judgments into deterministic train and validation sets."""
+    qrels_train = _normalize_qrels(qrels_train)
     qids = list(qrels_train)
     random.Random(seed).shuffle(qids)
     n_val = int(len(qids) * val_fraction)
@@ -44,6 +54,7 @@ def split_train_val(qrels_train: dict[str, dict[str, int]], val_fraction: float 
 
 def subsample_qrels(qrels: dict[str, dict[str, int]], n: int | str, seed: int) -> dict[str, dict[str, int]]:
     """Select a reproducible, positive-query-stratified subset of judgments."""
+    qrels = _normalize_qrels(qrels)
     if n == "all" or int(n) >= len(qrels):
         return dict(qrels)
     count = max(0, int(n))
@@ -55,6 +66,8 @@ def subsample_qrels(qrels: dict[str, dict[str, int]], n: int | str, seed: int) -
 
 def build_training_examples(qrels: dict[str, dict[str, int]], corpus: dict[str, dict[str, str]], candidates: dict[str, list[tuple[str, float]]], n_neg: int = 4, seed: int = 42, queries: dict[str, str] | None = None, all_qrels: dict[str, dict[str, int]] | None = None) -> list[dict[str, Any]]:
     """Build positive and hard-negative query-passage training examples."""
+    qrels = _normalize_qrels(qrels)
+    all_qrels = _normalize_qrels(all_qrels) if all_qrels is not None else None
     rng = random.Random(seed)
     queries = queries or {}
     globally_positive = {pid for judgments in (all_qrels or qrels).values() for pid, score in judgments.items() if score > 0}
