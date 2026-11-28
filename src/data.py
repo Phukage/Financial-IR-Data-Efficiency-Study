@@ -58,9 +58,9 @@ def subsample_qrels(qrels: dict[str, dict[str, int]], n: int | str, seed: int) -
     if n == "all" or int(n) >= len(qrels):
         return dict(qrels)
     count = max(0, int(n))
-    qids = sorted(qrels, key=lambda qid: sum(score > 0 for score in qrels[qid]), reverse=True)
+    qids = sorted(qrels, key=lambda qid: sum(score > 0 for score in qrels[qid].values()), reverse=True)
     random.Random(seed).shuffle(qids)
-    selected = [qid for qid in qids if any(score > 0 for score in qrels[qid])][:count]
+    selected = [qid for qid in qids if any(score > 0 for score in qrels[qid].values())][:count]
     return {qid: qrels[qid] for qid in selected}
 
 
