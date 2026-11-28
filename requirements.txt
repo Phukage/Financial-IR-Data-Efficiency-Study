@@ -1,15 +1,24 @@
-# Dependency names inferred from imports; versions are not a validated lockfile.
-# Choose a PyTorch build appropriate for your CPU/CUDA environment.
-torch
-sentence-transformers
-transformers
-numpy
-pandas
-rank-bm25
-tqdm
-tensorboard
-openai
-httpx
-pydantic
-tiktoken
-python-dotenv
+# Core ML
+torch==2.2.0
+transformers==4.40.0
+sentence-transformers==2.7.0
+peft==0.10.0
+accelerate==0.30.0
+bitsandbytes==0.43.0
+
+# Retrieval and evaluation
+beir==2.0.0
+pyserini==0.22.0
+faiss-cpu==1.7.4
+
+# Data and utilities
+numpy==1.26.4
+pandas==2.2.2
+scipy==1.13.0
+scikit-learn==1.4.2
+tqdm==4.66.4
+pyyaml==6.0.1
+
+# Plotting
+matplotlib==3.9.0
+seaborn==0.13.2

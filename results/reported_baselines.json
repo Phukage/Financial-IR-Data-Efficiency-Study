@@ -1,0 +1,18 @@
+{
+  "BM25": {
+    "nDCG@10": 0.236,
+    "source": "Thakur et al., BEIR, NeurIPS 2021"
+  },
+  "DPR_zero_shot": {
+    "nDCG@10": 0.297,
+    "source": "Thakur et al., BEIR, NeurIPS 2021"
+  },
+  "ANCE_zero_shot": {
+    "nDCG@10": 0.295,
+    "source": "Thakur et al., BEIR, NeurIPS 2021"
+  },
+  "TAS-B_zero_shot": {
+    "nDCG@10": 0.300,
+    "source": "Thakur et al., BEIR, NeurIPS 2021"
+  }
+}

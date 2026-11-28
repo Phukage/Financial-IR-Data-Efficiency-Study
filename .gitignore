@@ -29,6 +29,9 @@ finetuned_*/
 *.pickle
 # Generated experiments and logs
 results*/
+!results/
+results/*
+!results/reported_baselines.json
 results_*.json
 runs/
 logs/
