@@ -100,6 +100,15 @@ def load_checkpoint(model: Any, checkpoint_dir: str | Path) -> Any:
     from peft import PeftModel
     directory = Path(checkpoint_dir)
     if (directory / "adapter_config.json").exists():
+        if isinstance(model, PeftModel):
+            # The model already has its LoRA layers. Restore their saved weights
+            # in place instead of wrapping the PeftModel in another PeftModel.
+            from peft import set_peft_model_state_dict
+            from peft.utils.save_and_load import load_peft_weights
+
+            adapter_weights = load_peft_weights(str(directory), device="cpu")
+            set_peft_model_state_dict(model, adapter_weights, adapter_name="default")
+            return model
         return PeftModel.from_pretrained(model, directory)
     loaded = AutoModelForSequenceClassification.from_pretrained(directory)
     model.load_state_dict(loaded.state_dict())
